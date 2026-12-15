@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d19"><title>SEOUL DRIVE — Mobile Racing</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d19;color:#fff;font-family:system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;overscroll-behavior:none}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:900px;margin:auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{height:48px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#080d19}
+header strong{letter-spacing:1.4px;font-size:14px}header span{font-size:11px;color:#9eacc4}
+#stage{position:relative;flex:1;min-height:0;background:#172033;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:7px;pointer-events:none}
+.stat{min-width:0;flex:1;background:#07101ccc;border:1px solid #ffffff30;border-radius:10px;padding:7px 9px;backdrop-filter:blur(8px)}
+.stat small{display:block;font-size:9px;color:#aebbd0;letter-spacing:.8px}.stat b{font-size:17px;font-variant-numeric:tabular-nums}
+#mission{position:absolute;top:74px;left:50%;transform:translateX(-50%);font-size:10px;white-space:nowrap;color:#e9edf7;background:#07101c99;padding:6px 10px;border-radius:20px}
+#bottom{position:absolute;left:12px;right:12px;bottom:12px;pointer-events:none}
+#nitroTrack{height:10px;border:1px solid #ffffff8a;background:#07101cdd;border-radius:20px;overflow:hidden}
+#nitro{height:100%;width:100%;background:linear-gradient(90deg,#22c9ff,#8af7ff,#fff27a);box-shadow:0 0 12px #26d9ff}
+#nitroLabel{display:flex;justify-content:space-between;font-size:9px;color:#dbeaff;margin-bottom:4px;text-shadow:0 1px 3px #000}
+#controls{height:118px;flex:none;touch-action:none;-webkit-user-select:none;user-select:none;display:flex;align-items:center;justify-content:space-between;padding:10px 18px;gap:12px;background:linear-gradient(#111b2c,#080d19)}
+.cluster{display:flex;gap:10px}
+.ctrl{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;width:66px;height:66px;border-radius:20px;border:1px solid #ffffff30;background:linear-gradient(145deg,#26354b,#111c2e);color:white;font-size:25px;font-weight:800;box-shadow:0 5px 14px #0008;touch-action:none;user-select:none}
+.ctrl:active,.ctrl.down{background:linear-gradient(145deg,#47617f,#1c2b42);transform:scale(.96)}
+#boost{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;width:92px;height:70px;border:1px solid #ffbd75;background:linear-gradient(145deg,#ffb13b,#ef3d35);color:#fff;border-radius:20px;font-weight:900;font-size:13px;box-shadow:0 4px 18px #f65b2b55;touch-action:none}
+#boost small{display:block;font-size:9px;font-weight:600;margin-top:3px}
+#pause{width:48px;height:48px;border-radius:15px;border:1px solid #ffffff30;background:#1a2638;color:#fff;font-size:17px}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(120deg,#050914dd,#101a2ccc)}
+.panel{width:min(430px,100%);padding:24px 20px;border:1px solid #ffffff30;border-radius:22px;background:#0a1424ed;box-shadow:0 20px 60px #0009;text-align:center}
+.panel h1{font-size:27px;letter-spacing:2px;margin:0 0 5px}.panel .red{color:#ff5559}.panel p{font-size:12px;line-height:1.7;color:#c4d0e1;margin:12px 0 18px}
+.primary{width:100%;padding:15px;border:0;border-radius:13px;background:linear-gradient(90deg,#ff4b50,#e82c38);color:white;font-weight:900;font-size:15px}
+#overlay .hint{font-size:10px;color:#95a6bf;margin-top:12px}
+@media(min-width:650px){#controls{height:105px} .ctrl{width:72px;height:64px}}
+</style></head>
+<body><div id="app">
+<header><strong>SEOUL <span style="color:#ff5559">DRIVE</span></strong><span> MOBILE RACING EXPERIENCE</span></header>
+<div id="stage"><canvas id="game"></canvas>
+<div id="hud">
+ <div class="stat"><small>SPEED</small><b id="speed">000 <small style="display:inline">KM/H</small></b></div>
+ <div class="stat"><small>DISTANCE</small><b id="distance">0.00 KM</b></div>
+ <div class="stat"><small>TIME</small><b id="time">19:10</b></div>
+</div>
+<div id="mission">N SEOUL TOWER · HAN RIVER NIGHT ROUTE</div>
+<div id="bottom"><div id="nitroLabel"><span>⚡ NITRO BOOST</span><span id="nitroPct">100%</span></div><div id="nitroTrack"><div id="nitro"></div></div></div>
+<div id="overlay"><div class="panel"><h1>SEOUL <span class="red">DRIVE</span></h1><div style="font-size:10px;letter-spacing:3px;color:#9aacc7">SUNSET TO SUNRISE</div>
+<p>빨간 슈퍼카를 몰고 남산과 한강을 달려보세요.<br>도로의 곡선에 맞춰 조향하고, 차량을 피하며<br>니트로 부스터로 속도를 끌어올리세요.</p>
+<button class="primary" id="start">ENGINE START</button><div class="hint">좌우 버튼으로 조향 · BOOST 길게 눌러 사용 · 일시정지 가능</div></div></div>
+</div>
+<div id="controls">
+ <div class="cluster"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div>
+ <button id="pause">Ⅱ</button><button id="boost">NITRO<small>HOLD TO USE</small></button>
+</div></div>
+<script>
+(()=>{
+const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d'),stage=document.querySelector('#stage');
+const $=id=>document.getElementById(id);
+let w=900,h=650,dpr=1,active=false,paused=false,last=0,elapsed=0,distance=0,speed=0,playerX=0,steer=0,nitro=100,boost=false,roadPhase=0,worldTime=19.15,traffic=[],spawnTimer=0,shake=0;
+const input={l:false,r:false};
+function resize(){let r=stage.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=Math.max(320,Math.floor(r.width*dpr));h=Math.max(300,Math.floor(r.height*dpr));canvas.width=w;canvas.height=h;ctx.setTransform(1,0,0,1,0,0)}
+new ResizeObserver(resize).observe(stage);resize();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+function palette(){
+ let hr=worldTime%24,stops=[[0,[8,15,35]],[4.5,[10,21,44]],[5.5,[71,96,129]],[6.4,[238,151,105]],[7.3,[115,160,190]],[17,[78,99,130]],[18.2,[245,145,99]],[19.1,[80,57,81]],[20.2,[10,18,39]],[24,[8,15,35]]];
+ let i=0;while(i<stops.length-1&&hr>stops[i+1][0])i++;let [a,A]=stops[i],[b,B]=stops[Math.min(i+1,stops.length-1)],t=clamp((hr-a)/(b-a),0,1);
+ return A.map((v,j)=>Math.round(lerp(v,B[j],t)));
+}
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+function polygon(points,color){ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(points[0][0],points[0][1]);for(let p of points.slice(1))ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.fill()}
+function background(){
+ let sky=palette(),g=ctx.createLinearGradient(0,0,0,h*.64);g.addColorStop(0,rgb(sky));g.addColorStop(1,'#e5a17c');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ let night=worldTime%24>19.7||worldTime%24<5.4;
+ if(night){for(let i=0;i<80;i++){let sx=(i*173%w),sy=(i*79%(h*.33));ctx.fillStyle='rgba(255,255,255,.65)';ctx.fillRect(sx,sy,Math.max(1,w*.0015),Math.max(1,w*.0015))}}
+ // skyline silhouette
+ let base=h*.54;ctx.fillStyle=night?'#121d31':'#526273';
+ for(let i=0;i<42;i++){let bw=w/38,bh=h*(.07+((i*31)%100)/700);let bx=i*bw;ctx.fillRect(bx,base-bh,bw*.82,bh);
+ if(night){ctx.fillStyle='#f3d99a';for(let yy=base-bh+7;yy<base-5;yy+=h*.025)for(let xx=bx+4;xx<bx+bw*.7;xx+=w*.012)if((Math.floor(xx+yy)+i)%3)ctx.fillRect(xx,yy,Math.max(1,w*.003),Math.max(2,h*.009));ctx.fillStyle='#121d31'}}
+ // Namsan ridge and tower
+ ctx.fillStyle=night?'#1a302e':'#4b6258';ctx.beginPath();ctx.moveTo(w*.53,base);ctx.quadraticCurveTo(w*.68,h*.17,w*.87,base);ctx.fill();
+ ctx.fillStyle='#d6dbe0';ctx.fillRect(w*.704,h*.245,w*.009,h*.15);ctx.fillRect(w*.69,h*.39,w*.037,h*.012);ctx.fillRect(w*.696,h*.225,w*.025,h*.024);
+ ctx.fillStyle='#ff514f';ctx.fillRect(w*.699,h*.275,w*.02,h*.008);
+ ctx.fillStyle=night?'#f8e8c9':'#172337';ctx.font=`${Math.max(9,w*.018)}px sans-serif`;ctx.fillText('N SEOUL TOWER',w*.65,h*.205);
+ // Han river
+ ctx.fillStyle=night?'#142c49':'#547d91';ctx.fillRect(0,h*.56,w,h*.14);
+ for(let i=0;i<22;i++){let yy=h*(.575+(i%7)*.017),xx=(i*w/13+roadPhase*.15)%w;ctx.strokeStyle=night?'#86b9d9':'#c5dce3';ctx.globalAlpha=.22;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx+w*.055,yy);ctx.stroke()}ctx.globalAlpha=1;
+ // bridge deck + lamps
+ ctx.fillStyle='#343e4a';ctx.fillRect(0,h*.555,w,h*.022);
+ ctx.strokeStyle='#aeb9c5';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,h*.555);ctx.lineTo(w,h*.555);ctx.stroke();
+ for(let i=0;i<20;i++){let bx=i*w/19;ctx.fillStyle=night?'#ffe4a5':'#f5e4c7';ctx.fillRect(bx,h*.51,Math.max(2,w*.003),h*.045);ctx.beginPath();ctx.arc(bx,h*.51,Math.max(2,w*.005),0,Math.PI*2);ctx.fill()}
+}
+function curveAt(z){return Math.sin(roadPhase*.45+z*2.2)*.23+Math.sin(roadPhase*.19+z*4)*.055}
+function road(){
+ let horizon=h*.48,bottom=h,segments=100,roadW=w*.98;
+ ctx.fillStyle='#263c34';ctx.fillRect(0,horizon,w,h-horizon);
+ let centerShift=0;
+ for(let i=0;i<segments;i++){
+  let z1=i/segments,z2=(i+1)/segments;
+  let y1=horizon+(z1*z1)*(h-horizon),y2=horizon+(z2*z2)*(h-horizon);
+  let c1=w*.5+curveAt(z1)*w*.46,c2=w*.5+curveAt(z2)*w*.46;
+  let rw1=lerp(w*.07,roadW*.52,z1),rw2=lerp(w*.07,roadW*.52,z2);
+  let stripe=(Math.floor((roadPhase*1.4+z1*26))%2);
+  polygon([[c1-rw1,y1],[c1+rw1,y1],[c2+rw2,y2],[c2-rw2,y2]],stripe?'#30353c':'#343940');
+  let edge1=rw1*.035,edge2=rw2*.035;
+  polygon([[c1-rw1,y1],[c1-rw1+edge1,y1],[c2-rw2+edge2,y2],[c2-rw2,y2]],'#e8e2d4');
+  polygon([[c1+rw1-edge1,y1],[c1+rw1,y1],[c2+rw2,y2],[c2+rw2-edge2,y2]],'#e8e2d4');
+  // dashed lane markings
+  let dash=((roadPhase*2+z1*34)%1);
+  if(dash<.43){for(let lane=1;lane<=2;lane++){let x1=c1-rw1+2*rw1*lane/3,x2=c2-rw2+2*rw2*lane/3,ww=lerp(1,w*.008,z2);polygon([[x1-ww,y1],[x1+ww,y1],[x2+ww*1.6,y2],[x2-ww*1.6,y2]],'#e5e3dc')}}
+ }
+ // roadside reflectors
+ for(let i=0;i<18;i++){let z=((i/18+roadPhase*.012)%1),y=horizon+z*z*(h-horizon),cx=w*.5+curveAt(z)*w*.46,rw=lerp(w*.07,roadW*.52,z);ctx.fillStyle=night?'#ffe4a2':'#d7d4c8';ctx.fillRect(cx-rw-w*.018,y,Math.max(2,w*.004),Math.max(2,z*h*.015));ctx.fillRect(cx+rw+w*.014,y,Math.max(2,w*.004),Math.max(2,z*h*.015))}
+}
+function drawCar(x,y,scale,color,player=false){
+ ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.fillStyle='#05070bcc';ctx.beginPath();ctx.ellipse(0,15,36,12,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#090c11';ctx.fillRect(-31,-16,10,39);ctx.fillRect(21,-16,10,39);
+ let gr=ctx.createLinearGradient(-30,0,30,0);gr.addColorStop(0,color==='#ed303a'?'#8e111b':'#263746');gr.addColorStop(.48,color);gr.addColorStop(1,color==='#ed303a'?'#a91420':'#111c29');
+ ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(-28,20);ctx.lineTo(-26,-18);ctx.quadraticCurveTo(-22,-39,-13,-44);ctx.lineTo(13,-44);ctx.quadraticCurveTo(23,-39,26,-18);ctx.lineTo(29,20);ctx.quadraticCurveTo(0,29,-29,20);ctx.fill();
+ ctx.fillStyle='#172c3d';ctx.beginPath();ctx.moveTo(-19,-20);ctx.lineTo(-12,-38);ctx.lineTo(12,-38);ctx.lineTo(19,-20);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#ffedc2';ctx.fillRect(-23,12,9,4);ctx.fillRect(14,12,9,4);ctx.fillStyle='#f22';ctx.fillRect(-23,21,8,3);ctx.fillRect(15,21,8,3);
+ if(player){ctx.strokeStyle='#ff8b8e';ctx.lineWidth=1.5;ctx.strokeRect(-27,-19,54,41)}
+ ctx.restore();
+}
+function drawTraffic(){for(const t of traffic){let z=t.z,y=h*.48+z*z*(h*.51),cx=w*.5+curveAt(z)*w*.46+(t.lane-.5)*lerp(w*.1,w*.75,z),s=.18+z*.9;drawCar(cx,y,s,t.color,false)}}
+function playerCar(){
+ let cx=w*.5+playerX*w*.29,cy=h*.84;
+ if(boost&&nitro>0){ctx.save();ctx.globalAlpha=.8;for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#47dfff':'#ffb74b';ctx.beginPath();ctx.moveTo(cx+(i-3)*8,cy+20);ctx.lineTo(cx+(i-3)*11,cy+65+Math.random()*20);ctx.lineTo(cx+(i-3)*8+5,cy+20);ctx.fill()}ctx.restore()}
+ drawCar(cx,cy,Math.min(w/470,1.5),'#ed303a',true);
+}
+function render(){ctx.clearRect(0,0,w,h);background();road();drawTraffic();playerCar();if(shake>0){shake*=.88}}
+function update(dt){
+ let target=(input.r?1:0)-(input.l?1:0);steer=lerp(steer,target,Math.min(1,dt*7));
+ playerX=clamp(playerX+steer*dt*(boost?1.0:.78),-1.15,1.15);
+ let using=boost&&nitro>0;let max=using?305:205;speed=lerp(speed,max,Math.min(1,dt*(using?1.5:1.0)));
+ nitro=clamp(nitro+(using?-dt*25:dt*7),0,100);
+ distance+=speed*dt/3600;roadPhase+=dt*(speed/100);worldTime=(worldTime+dt*.13)%24;elapsed+=dt;
+ spawnTimer+=dt;if(spawnTimer>Math.max(.8,2.2-speed/240)){spawnTimer=0;traffic.push({z:.02,lane:[.18,.5,.82][Math.floor(Math.random()*3)],color:['#d8e1e8','#2877b8','#e4ad39','#292e39'][Math.floor(Math.random()*4)]})}
+ traffic.forEach(t=>t.z+=dt*(.16+speed/900));traffic=traffic.filter(t=>t.z<1.12);
+ for(let t of traffic){if(t.z>.82&&t.z<.96&&Math.abs((t.lane-.5)*1.8-playerX)<.22){speed=Math.max(65,speed-95*dt);shake=1}}
+ $('speed').innerHTML=String(Math.round(speed)).padStart(3,'0')+' <small style="display:inline">KM/H</small>';
+ $('distance').textContent=distance.toFixed(2)+' KM';
+ let hh=Math.floor(worldTime),mm=Math.floor((worldTime-hh)*60);$('time').textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
+ $('nitro').style.width=nitro+'%';$('nitroPct').textContent=Math.round(nitro)+'%';
+}
+function loop(ts){if(!active||paused)return;let dt=Math.min((ts-last)/1000,.04);last=ts;update(dt);render();requestAnimationFrame(loop)}
+function start(){active=true;paused=false;distance=0;speed=0;playerX=0;steer=0;nitro=100;roadPhase=0;worldTime=19.15;traffic=[];spawnTimer=0;elapsed=0;$('overlay').style.display='none';$('pause').textContent='Ⅱ';last=performance.now();requestAnimationFrame(loop)}
+$('start').onclick=start;
+$('pause').onclick=()=>{if(!active)return;paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';if(!paused){last=performance.now();requestAnimationFrame(loop)}};
+// Global iOS touch tracking: one map for all fingers and all controls.
+const touchOwners=new Map();
+const pointerHolds={left:new Set(),right:new Set(),boost:new Set()};
+const keyHolds={l:false,r:false,boost:false};
+const controlFields={left:'l',right:'r',boost:'boost'};
+function syncControl(name){
+ const el=$(name);
+ const hasTouch=[...touchOwners.values()].includes(name);
+ const hasPointer=pointerHolds[name].size>0;
+ const hasKey=name==='left'?keyHolds.l:name==='right'?keyHolds.r:keyHolds.boost;
+ const held=hasTouch||hasPointer||hasKey;
+ if(name==='boost')boost=held;else input[controlFields[name]]=held;
+ el.classList.toggle('down',held);
+}
+function controlAtPoint(x,y){
+ const el=document.elementFromPoint(x,y);
+ if(!el)return null;
+ const button=el.closest('#left,#right,#boost');
+ return button&&$('controls').contains(button)?button.id:null;
+}
+document.addEventListener('touchstart',e=>{
+ let handled=false;
+ for(const t of e.changedTouches){
+  const name=controlAtPoint(t.clientX,t.clientY);
+  if(name){touchOwners.set(t.identifier,name);syncControl(name);handled=true;}
+ }
+ if(handled)e.preventDefault();
+},{capture:true,passive:false});
+document.addEventListener('touchmove',e=>{
+ let handled=false;
+ for(const t of e.changedTouches){
+  const name=touchOwners.get(t.identifier);
+  if(!name)continue;
+  handled=true;
+  if(controlAtPoint(t.clientX,t.clientY)!==name){
+   touchOwners.delete(t.identifier);syncControl(name);
+  }
+ }
+ if(handled)e.preventDefault();
+},{capture:true,passive:false});
+function finishTouches(e){
+ for(const t of e.changedTouches){
+  const name=touchOwners.get(t.identifier);
+  if(name){touchOwners.delete(t.identifier);syncControl(name);}
+ }
+}
+document.addEventListener('touchend',finishTouches,{capture:true,passive:false});
+document.addEventListener('touchcancel',finishTouches,{capture:true,passive:false});
+
+// Keep mouse/pen pointer controls and ignore touch pointers to avoid duplicates.
+function setupPointerHold(name){
+ const el=$(name);
+ el.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch')return;
+  e.preventDefault();pointerHolds[name].add(e.pointerId);syncControl(name);
+  try{el.setPointerCapture(e.pointerId)}catch(_){}
+ });
+ const release=e=>{if(pointerHolds[name].delete(e.pointerId))syncControl(name);};
+ el.addEventListener('pointerup',release);
+ el.addEventListener('pointercancel',release);
+ el.addEventListener('lostpointercapture',release);
+}
+setupPointerHold('left');setupPointerHold('right');setupPointerHold('boost');
+// Clear held controls if the browser loses focus or the page is backgrounded.
+function releaseAllControls(){
+ for(const name of ['left','right','boost']){
+  touchHolds[name].clear();pointerHolds[name].clear();syncControl(name);
+ }
+ keyHolds.l=keyHolds.r=keyHolds.boost=false;
+ syncControl('left');syncControl('right');syncControl('boost');
+}
+window.addEventListener('blur',releaseAllControls);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAllControls()});
+window.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){keyHolds.l=true;syncControl('left');e.preventDefault()}
+ if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){keyHolds.r=true;syncControl('right');e.preventDefault()}
+ if(e.code==='Space'){keyHolds.boost=true;syncControl('boost');e.preventDefault()}
+ if(e.key.toLowerCase()==='p')$('pause').click()
+});
+window.addEventListener('keyup',e=>{
+ if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){keyHolds.l=false;syncControl('left')}
+ if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){keyHolds.r=false;syncControl('right')}
+ if(e.code==='Space'){keyHolds.boost=false;syncControl('boost')}
+});
+render();
+})();
+</script></body></html>
